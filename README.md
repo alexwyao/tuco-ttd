@@ -1,6 +1,6 @@
 This repo was heavily AI coded using Fireworks Nexus and GPT 6.3 Astra, and contains my submission for the Fireworks Nexus Buildathon.
 
-<img width="1254" height="1254" alt="image" src="https://github.com/user-attachments/assets/a398d379-7965-4225-9772-54dbc476ad5b" />
+<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/a398d379-7965-4225-9772-54dbc476ad5b" />
 
 # Tuco Mini
 
