@@ -1,0 +1,7 @@
+interface:
+  display_name: "Tuco Reflect"
+  short_description: "Review Tuco’s notes and trim unused or repeated photos"
+  default_prompt: "Use $tuco-reflect to update my place notes, trim the photo collection and tell me what you learned and what still puzzles you."
+
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuco · {{camera}}</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: dark;
+    --green: #78efc5;
+    --muted: #9ba6b0;
+    --line: #30373d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #f4f7f8;
+    font: 15px system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    background: #0c0f12;
+  }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body {
+    margin: 0; min-height: 100svh; display: grid; place-items: center;
+    background: radial-gradient(#ffffff09 .8px, transparent 1px) 50% 50% / 18px 18px;
+  }
+  main { width: min(1400px, 94vw, max(540px, (100svh - 192px) * 16 / 9)) }
+  header, .row, button { display: flex; align-items: center; gap: 10px }
+  header { justify-content: space-between; padding: 0 1px 18px }
+  h1 { margin: 0; line-height: 0 }
+  svg { display: block; width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+  h1 svg { width: 126px; height: auto; color: var(--green); stroke: none; fill: currentColor }
+  .camera { border-left: 1px solid var(--line); padding-left: 18px; margin-left: 8px; color: #bac3cb; font-size: 14px }
+  #mode { margin-right: 12px; color: #b6c1c9; font-size: 13px; font-weight: 500; gap: 8px }
+  #mode::before, #live::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor }
+  #mode[data-mode=drive] { color: var(--green) }
+  #mode[data-mode=locked], #mode[data-mode=offline], #activity.alert { color: #ffac77 }
+  button { justify-content: center; background: #181d22; color: #e4e9ed; border: 1px solid var(--line); border-radius: 9px; padding: 0 12px; height: 38px; font: 550 13px system-ui; cursor: pointer }
+  button:hover { background: #252c31 }
+  button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px }
+  button[aria-pressed=true] svg { color: var(--green) }
+  #expand { width: 38px; padding: 0 }
+  article { border-radius: 16px; background: #161b20; box-shadow: 0 0 0 1px #ffffff18, 0 16px 50px #0003 }
+  #screen { position: relative; aspect-ratio: 16 / 9; background: #07090b; border-radius: 16px 16px 0 0; overflow: hidden }
+  #screen:fullscreen, #screen.expanded { position: fixed; inset: 0; width: 100%; height: 100%; border-radius: 0; z-index: 1 }
+  #screen.expanded { cursor: none }
+  #image, #message { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: contain }
+  #message { display: grid; place-items: center; color: #bcc1c7; padding: 16px; text-align: center }
+  #overlay { position: absolute; inset: clamp(10px, 1.5vw, 24px); pointer-events: none }
+  .corner { position: absolute; width: clamp(14px, 1.8vw, 24px); aspect-ratio: 1; border: 0 solid #ffffffbd; border-width: 2px 0 0 2px; filter: drop-shadow(0 1px 2px #0007) }
+  .corner:nth-child(2) { right: 0; transform: scaleX(-1) }
+  .corner:nth-child(3) { bottom: 0; transform: scaleY(-1) }
+  .corner:nth-child(4) { right: 0; bottom: 0; transform: scale(-1) }
+  .clock { position: absolute; left: 14px; top: 14px; padding: 7px 10px; border-radius: 6px; background: #080c10bf; font: 13px var(--mono); letter-spacing: .04em }
+  #live { gap: 7px; font: 700 11px system-ui; letter-spacing: .1em; padding-right: 10px; border-right: 1px solid #ffffff42 }
+  #live::before { background: #ff5c60; box-shadow: 0 0 8px #ff505080 }
+  footer { display: grid; grid-template-columns: 1.38fr 1.22fr .86fr 1fr; padding: 21px 0; border-top: 1px solid var(--line) }
+  section { display: grid; align-content: center; gap: 6px; padding: 0 clamp(14px, 2.2vw, 36px); border-left: 1px solid var(--line) }
+  section:first-child { border: none; grid-template-columns: auto 1fr; column-gap: 14px }
+  .label { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font: 600 11px system-ui }
+  .value { font-size: clamp(16px, 1.5vw, 21px); font-weight: 560; letter-spacing: -.025em; line-height: 1.2 }
+  .gauge { gap: 12px }
+  .gauge svg { color: #a8b4bd; width: 24px; height: 24px }
+  #activity { color: var(--green) }
+  #badge { grid-row: span 2; display: grid; place-items: center; align-self: center; width: 45px; height: 45px; background: color-mix(in srgb, currentColor 9%, transparent); border-radius: 50% }
+  #badge svg { width: 25px; height: 25px }
+  #meter { width: clamp(60px, 7vw, 112px); height: 15px; background: #39434b; mask-image: repeating-linear-gradient(90deg, #000 0 3%, transparent 3% 5%) }
+  #bar { display: block; height: 100%; background: var(--green); width: 0 }
+  #power { min-width: 3ch }
+  #video { font: 500 clamp(14px, 1.2vw, 18px) var(--mono); white-space: nowrap }
+  #fps { font-family: var(--mono); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 450 }
+  @media (max-width: 860px), (max-height: 590px) {
+    main { width: min(96vw, max(540px, (100svh - 160px) * 16 / 9)) }
+    section { padding: 0 12px }
+    section:first-child, .gauge { gap: 6px }
+    #badge { width: 32px; height: 32px }
+    #badge svg { width: 20px }
+    .label { font-size: 10px }
+    footer { padding: 14px 0 }
+    .camera { padding-left: 10px; margin-left: 0; font-size: 12px }
+    h1 svg { width: 104px }
+    #mode { margin-right: 0; font-size: 12px }
+  }
+  @media (max-width: 680px), (max-height: 530px) {
+    .camera, #toggle span { display: none }
+    #toggle { width: 38px; padding: 0 }
+    footer { grid-template-columns: 1.15fr 1fr; row-gap: 20px }
+    section:nth-child(3) { border: 0; padding-left: 18px }
+    header { gap: 4px; padding-bottom: 12px }
+    header .row { gap: 7px }
+    .clock { left: 8px; top: 8px; padding: 5px 7px; font-size: 11px }
+    #live { font-size: 10px }
+  }
+</style>
+<main>
+  <header>
+    <div class="row">
+      <h1 aria-label="Tuco">
+        <svg viewBox="0 0 142 36" aria-hidden="true">
+          <path fill-rule="evenodd" d="M5 8h29l5 6v13l-5 5H5l-5-5V14zm3 5-3 3v9l2 2h25l2-2v-9l-3-3z"/>
+          <path d="M17 2h5v8h-5zm-6 15h4v6h-4zm13 0h4v6h-4z"/>
+          <path fill="#f3f6f8" fill-rule="evenodd" d="M49 9h21v5H62v16h-5V14h-8zm24 0h5v14l2 2h7l2-2V9h5v16l-5 5H78l-5-5zm29 0h15v5h-13l-2 2v7l2 2h13v5h-15l-5-5V14zm23 0h12l5 5v11l-5 5h-12l-5-5V14zm2 5-2 2v7l2 2h8l2-2v-7l-2-2z"/>
+        </svg>
+      </h1>
+      <span class="camera">{{source}}</span>
+    </div>
+    <div class="row">
+      <span class="row" id="mode" role="status">Connecting</span>
+      <button id="toggle" aria-label="Overlays" aria-pressed="true" title="Toggle overlays (O)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Overlays</span>
+      </button>
+      <button id="expand" aria-label="Full screen" title="Full screen (F)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+      </button>
+    </div>
+  </header>
+  <article>
+    <div id="screen">
+      <div id="message">Waiting for the camera…</div>
+      <img hidden id="image" alt="Tuco camera feed">
+      <div id="overlay" hidden>
+        <i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i>
+        <div class="row clock"><span id="live" class="row">LIVE</span><time>00:00:00</time></div>
+      </div>
+    </div>
+    <footer>
+      <section id="activity">
+        <div id="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="symbol"/></svg></div>
+        <span class="label">Activity</span>
+        <span class="value" id="action" role="status">Connecting</span>
+      </section>
+      <section title="Commanded wheel power">
+        <span class="label">Motor power</span>
+        <div class="row gauge"><span class="value" id="power">—</span><div id="meter"><i id="bar"></i></div></div>
+      </section>
+      <section>
+        <span class="label">Battery</span>
+        <div class="row gauge">
+          <svg viewBox="0 0 26 24" aria-hidden="true"><rect x="1" y="5" width="21" height="14" rx="3"/><path d="M25 10v4M13 8l-4 5h5l-4 4"/></svg>
+          <span class="value" id="volts">—</span>
+        </div>
+      </section>
+      <section>
+        <span class="label">Video</span>
+        <div class="row"><span id="video">—</span><span id="fps"></span></div>
+      </section>
+    </footer>
+  </article>
+</main>
+<script>
+  const el = id => document.getElementById(id);
+  const image = el('image'), player = el('screen'), toggle = el('toggle');
+  const modes = {simulation: 'Simulation', stationary: 'Drive disabled', drive: 'Drive enabled',
+                 locked: 'Motion locked', offline: 'Offline'};
+  const actions = {
+    observe: ['Observing', 'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0'],
+    forward: ['Moving forward', 'M12 21V3m-7 7 7-7 7 7'],
+    reverse: ['Reversing', 'M12 3v18m-7-7 7 7 7-7'],
+    turn_left: ['Turning left', 'M20 20v-5q0-7-7-7H3m6-6L3 8l6 6'],
+    turn_right: ['Turning right', 'M4 20v-5q0-7 7-7h10m-6-6 6 6-6 6'],
+    inspect: ['Inspecting', 'M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0m-2 5 6 6'],
+    tv: ['TV remote', 'M3 5h18v13H3zM8 21h8'],
+    transition: ['Drive command', 'M4 12h1m6 0h1m6 0h1'],
+    locked: ['Motion locked', 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3'],
+    offline: ['Offline', 'M5 5l14 14M5 19 19 5'],
+    unavailable: ['Unavailable', 'M5 12h14']
+  };
+
+  function showState(state, seconds) {
+    const {mode, action, power, battery_v} = state || {};
+    const [label, path] = actions[action] || actions.unavailable;
+    if (el('action').textContent !== label) {
+      el('action').textContent = label;
+      el('symbol').setAttribute('d', path);
+      el('activity').classList.toggle('alert', action === 'locked' || action === 'offline');
+    }
+    if (el('mode').dataset.mode !== (mode || 'unknown')) {
+      el('mode').dataset.mode = mode || 'unknown';
+      el('mode').textContent = modes[mode] || 'No telemetry';
+    }
+    const percent = Number.isFinite(power) ? Math.round(100 * power) : null;
+    el('power').textContent = percent === null ? '—' : percent + '%';
+    el('bar').style.width = (percent || 0) + '%';
+    el('volts').textContent = Number.isFinite(battery_v) ? battery_v.toFixed(1) + ' V' : '—';
+    document.querySelector('time').textContent = [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60]
+      .map(n => String(n).padStart(2, '0')).join(':');
+  }
+
+  toggle.onclick = () => {
+    const show = toggle.getAttribute('aria-pressed') !== 'true';
+    toggle.setAttribute('aria-pressed', show);
+    el('overlay').hidden = image.hidden || !show;
+  };
+  el('expand').onclick = async () => {
+    player.classList.add('expanded');
+    if (document.fullscreenEnabled) {
+      try { await player.requestFullscreen(); } catch { /* Keep the tab-filling view. */ }
+    }
+  };
+  function shrink() {
+    player.classList.remove('expanded');
+    if (document.fullscreenElement) document.exitFullscreen();
+  }
+  player.onclick = shrink;
+  document.onfullscreenchange = () => { if (!document.fullscreenElement) shrink(); };
+  document.onkeydown = e => {
+    if (e.metaKey || e.altKey || e.ctrlKey || e.repeat) return;
+    if (e.key === 'Escape') shrink();
+    if (e.key.toLowerCase() === 'o') toggle.click();
+    if (e.key.toLowerCase() === 'f') {
+      if (player.classList.contains('expanded')) shrink();
+      else el('expand').click();
+    }
+  };
+
+  async function play() {
+    let start = performance.now(), frames = 0;
+    try {
+      for (;;) {
+        const response = await fetch('frame.jpg', {cache: 'no-store', signal: AbortSignal.timeout(image.hidden ? 12000 : 2500)});
+        if (!response.ok) throw Error();
+        const metadata = JSON.parse(response.headers.get('X-Tuco'));
+        const url = URL.createObjectURL(await response.blob());
+        try {
+          image.src = url;
+          await image.decode();
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        if (image.hidden) {
+          image.hidden = false;
+          el('message').textContent = '';
+          el('overlay').hidden = toggle.getAttribute('aria-pressed') !== 'true';
+          start = performance.now();
+        }
+        showState(metadata.state, metadata.elapsed);
+        el('video').textContent = image.naturalHeight + 'p';
+        const now = performance.now();
+        if (now - start >= 1000) {
+          el('fps').textContent = Math.round(frames * 1000 / (now - start)) + ' fps';
+          frames = 0;
+          start = now;
+        }
+        frames++;
+      }
+    } catch {
+      image.hidden = true;
+      el('overlay').hidden = true;
+      el('message').textContent = 'Feed ended. Check the tuco watch terminal.';
+      showState({mode: 'offline', action: 'offline'}, 0);
+      el('video').textContent = '—';
+      el('fps').textContent = '';
+    }
+  }
+  play();
+</script>
+</html>

@@ -1,0 +1,43 @@
+# Local robot state, private notes, captures and device profiles
+archive/
+data/
+recordings/
+views/
+WORLD.md
+*.db
+*.db-*
+*.sqlite*
+*.sock
+*.latched
+*.ir
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+*.mov
+*.mp4
+*.log
+
+# Machine-specific settings and credentials
+.codex/
+.aws/
+.ssh/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python and system files
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.coverage
+build/
+dist/
+*.egg-info/
+.DS_Store

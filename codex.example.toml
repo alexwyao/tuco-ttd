@@ -1,0 +1,5 @@
+# Replace both paths with the absolute path to your checkout.
+[mcp_servers.mini]
+command = "/absolute/path/to/tuco-ttd/.venv/bin/python"
+args = ["-m", "tuco", "mcp"]
+cwd = "/absolute/path/to/tuco-ttd"

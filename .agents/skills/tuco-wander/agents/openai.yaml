@@ -1,0 +1,7 @@
+interface:
+  display_name: "Tuco Wander"
+  short_description: "Explore a prepared area under supervision"
+  default_prompt: "$tuco-wander"
+
+policy:
+  allow_implicit_invocation: false
